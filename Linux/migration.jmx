@@ -1,0 +1,67 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+  <hashTree>
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="Production migration" enabled="true">
+      <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="User Defined Variables">
+        <collectionProp name="Arguments.arguments" />
+      </elementProp>
+    </TestPlan>
+    <hashTree>
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Job and company migration" enabled="true">
+        <stringProp name="ThreadGroup.on_sample_error">stoptest</stringProp>
+        <stringProp name="ThreadGroup.num_threads">1</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">1</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller">
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+          <stringProp name="LoopController.loops">1</stringProp>
+        </elementProp>
+      </ThreadGroup>
+      <hashTree>
+        <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="Sync job" enabled="true">
+          <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="filename" />
+          <stringProp name="parameters" />
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="script">import org.apache.jmeter.services.FileServer
+final String core = 'job'
+String script = props.getProperty('migration.script', new File(FileServer.getFileServer().getBaseDir(), 'migrate-local.py').absolutePath)
+def process = new ProcessBuilder('python3', script, '--core', core, '--noninteractive').redirectErrorStream(true).start()
+String output = process.inputStream.getText('UTF-8')
+int code = process.waitFor()
+log.info(output)
+println(output)
+SampleResult.setResponseData(output, 'UTF-8')
+if (code != 0) {
+    SampleResult.setResponseCode('500'); SampleResult.setResponseMessage('Migration failed: '+core+'; see JMeter log'); SampleResult.setSuccessful(false)
+} else {
+    SampleResult.setResponseCodeOK(); SampleResult.setSuccessful(true)
+}
+</stringProp>
+        </JSR223Sampler>
+        <hashTree />
+        <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="Sync company" enabled="true">
+          <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="filename" />
+          <stringProp name="parameters" />
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="script">import org.apache.jmeter.services.FileServer
+final String core = 'company'
+String script = props.getProperty('migration.script', new File(FileServer.getFileServer().getBaseDir(), 'migrate-local.py').absolutePath)
+def process = new ProcessBuilder('python3', script, '--core', core, '--noninteractive').redirectErrorStream(true).start()
+String output = process.inputStream.getText('UTF-8')
+int code = process.waitFor()
+log.info(output)
+println(output)
+SampleResult.setResponseData(output, 'UTF-8')
+if (code != 0) {
+    SampleResult.setResponseCode('500'); SampleResult.setResponseMessage('Migration failed: '+core+'; see JMeter log'); SampleResult.setSuccessful(false)
+} else {
+    SampleResult.setResponseCodeOK(); SampleResult.setSuccessful(true)
+}
+</stringProp>
+        </JSR223Sampler>
+        <hashTree />
+      </hashTree>
+    </hashTree>
+  </hashTree>
+</jmeterTestPlan>
